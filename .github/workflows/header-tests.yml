@@ -20,7 +20,7 @@ on:
 jobs:
   header:
     timeout-minutes: 60
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       TEST_ENV: ${{ inputs.env || 'stage' }}
     steps:
@@ -34,7 +34,12 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run header suite
-        run: npx playwright test tests/header --workers=4 --reporter=list,html
+        run: npx playwright test tests/header --workers=4 --reporter=list,html,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: node scripts/summary.mjs results.json
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
