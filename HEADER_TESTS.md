@@ -1,143 +1,45 @@
-# Header Tests Documentation
+# Header test suite
 
-## Overview
-This document describes the comprehensive header test suite for the SkinsWiki application. The tests cover all header functionality requirements including positioning, responsiveness, and user interactions.
+Automated coverage of the **Header** chapter of the SkinsWiki MVP checklist (items **1.1–1.41**):
+general layout, menu navigation, search, language settings and breadcrumbs.
 
-## Test Coverage
+- **~200 tests** in `tests/header/`, data-driven from `data/header.data.js`
+- Page Object: `pages/header.page.js` (selectors use the app's `data-qa` / `data-testid` / ARIA attributes)
+- Fixtures: `fixtures/base.fixture.js` — cookies accepted, locale reset to `en` before every test, JS error collector
+- CI: `.github/workflows/header-tests.yml` (runs on changes to the suite or manually, with a results table in the job summary)
 
-### 1. Header Fixed Positioning (1.1, 1.7)
-- ✅ Header is fixed at the top of the page on all screens
-- ✅ All elements remain visible and usable on scroll
-- ✅ Header maintains position during page interactions
-
-### 2. Logo Functionality (1.2, 1.3)
-- ✅ Logo is displayed in the top-left corner
-- ✅ Clicking the logo redirects to the Homepage
-- ✅ Logo is visible and clickable across all screen sizes
-
-### 3. Search Field (1.4)
-- ✅ Search field is present in the center of the header
-- ✅ Search field is functional and accepts input
-- ✅ Search field maintains proper positioning
-
-### 4. Language Switcher (1.5)
-- ✅ Language switcher is available in the header
-- ✅ Language switcher is functional and interactive
-- ✅ Multiple language options are available
-
-### 5. Header Layout & Design (1.6)
-- ✅ Header layout is aligned with design requirements
-- ✅ Elements maintain proper spacing and alignment
-- ✅ Header structure is consistent
-
-### 6. Responsive Design (1.8)
-- ✅ Header adapts to desktop screens (1920x1080)
-- ✅ Header adapts to tablet screens (768x1024)
-- ✅ Header adapts to mobile screens (375x667)
-- ✅ All elements remain functional across screen sizes
-
-## Running the Tests
-
-### Prerequisites
-- Node.js installed
-- Dependencies installed: `npm install`
-
-### Available Commands
+## Running
 
 ```bash
-# Run header tests on stage environment
-npm run test:header
-
-# Run header tests with UI (interactive mode)
-npm run test:header-ui
-
-# Run header tests in headed mode (visible browser)
-npm run test:header-headed
-
-# Run all tests
-npm run test:stage
-
-# Run tests on production
-npm run test:prod
+npm run test:header          # whole header suite on stage
+npm run test:header-ui       # Playwright UI mode
+npx playwright test tests/header/search.test.js     # one file
+npx playwright test tests/header -g "1.29"          # one checklist item
+TEST_ENV=prod npx playwright test tests/header      # against production
 ```
 
-### Test Files
-- `pages/header.page.js` - Page Object Model for header interactions
-- `tests/header.test.js` - Comprehensive header test suite
-- `configs/header.config.js` - Header-specific test configuration
+## Coverage
 
-## Test Structure
+| File | Checklist | What is checked |
+|---|---|---|
+| `layout.test.js` | 1.1–1.8 | fixed header, show-on-scroll-up, logo position / image / redirect from 4 page types, search and language placement, element order in one row, full width & z-index, usability after scroll, **7 viewports** (2K → 360px) with desktop/mobile layout switch and no horizontal overflow |
+| `navigation.test.js` | 1.9–1.17 | 9 top-level categories and their order, dropdowns closed by default / open on hover / close on leave / one at a time; for **each of 8 dropdowns**: full list of subcategories, no duplicates, links stay in the section, icons, "All …" link and a subcategory click-through, **HTTP 200 for every menu link (~170 links)**; typography, spacing, hover colours; keyboard access; mobile burger menu, accordion groups, language switcher in the menu |
+| `search.test.js` | 1.17–1.26 | toggle, input size, placeholder, 100-char limit, no suggestions for 1 char, suggestions from 2 chars, live update, relevance, suggestion click, Enter / button / "All search results", empty query, full / partial / case-insensitive terms, "No results", special characters & XSS string, result cards (title, image, price, link), query in breadcrumb, suggestions close on outside click / clear; **search in all 15 languages** |
+| `language.test.js` | 1.27–1.34 | dropdown present / opens / closes, 15 languages in documented order, native names, flags, current language disabled, cookie + persistence after reload, root redirect and logo, links keep the locale, no JS errors / 5xx while switching, header layout with long names; **switch to each of 14 languages**: URL, `<html lang>`, translated menu, breadcrumbs, placeholder; untranslated item names stay English, unknown locale doesn't crash |
+| `breadcrumbs.test.js` | 1.35–1.41 | absent on Home and 4 special pages; present on all category pages and search; for 9 pages (category, subcategory, skin with subcategory, items without subcategory): exact structure and links, only the current page is not a link, current page styled differently, click on previous crumb; visible breadcrumbs match schema.org `BreadcrumbList`; Home crumb |
 
-### Page Object Model
-The `HeaderPage` class provides methods for:
-- Header positioning and visibility checks
-- Logo interactions
-- Search field operations
-- Language switcher functionality
-- Responsive design testing
-- Layout verification
+## Known issues (tests marked `test.fail()`)
 
-### Test Organization
-Tests are organized into logical groups:
-1. **Header Fixed Positioning** - Tests for fixed positioning and scroll behavior
-2. **Logo Functionality** - Tests for logo display and navigation
-3. **Search Field** - Tests for search functionality and positioning
-4. **Language Switcher** - Tests for language selection
-5. **Header Layout and Design** - Tests for layout alignment
-6. **Responsive Design** - Tests for different screen sizes
-7. **Accessibility and Usability** - Tests for keyboard navigation and interactions
+These checks follow the checklist and currently fail on stage. They are kept as *expected failures* with an annotation,
+so the suite stays green and Playwright reports them as soon as the behaviour changes.
 
-## Configuration
+| Item | Expected (checklist) | Actual |
+|---|---|---|
+| 1.1 / 1.7 | Header stays fixed on scroll | Header slides away on scroll down, returns on scroll up |
+| 1.4 | Search field in the center of the header | Search opens on the right, next to the language switcher |
+| 1.16 | Header menu is accessible via keyboard | Categories are `<span>`s without `tabindex`; dropdowns open only on hover |
+| 1.18 | Max 100 characters in search | Input has no limit |
 
-### Environment Support
-- **Stage**: `https://skinswiki-frontend.stage.jamson-sc.dev/en`
-- **Production**: `https://wiki.skin.club/en`
+`1.34` (loader near the language icon) is `test.fixme()` — the loader has no stable selector yet.
 
-### Browser Support
-- Chromium (primary)
-- Firefox and WebKit (commented out, can be enabled)
-
-### Viewport Testing
-Tests run across multiple screen sizes:
-- Desktop: 1920x1080
-- Laptop: 1024x768
-- Tablet: 768x1024
-- Mobile: 375x667
-
-## Troubleshooting
-
-### Common Issues
-1. **Selector Issues**: If tests fail due to selector changes, update the selectors in `HeaderPage` class
-2. **Timing Issues**: Tests include proper waits and retries
-3. **Environment Issues**: Ensure correct environment variables are set
-
-### Debug Mode
-```bash
-# Run tests in debug mode
-npm run test:debug
-
-# Run specific test in debug mode
-npx playwright test header.test.js --debug
-```
-
-## Maintenance
-
-### Adding New Tests
-1. Add new test methods to `HeaderPage` class
-2. Create corresponding test cases in `header.test.js`
-3. Update this documentation
-
-### Updating Selectors
-If the application UI changes, update selectors in the `HeaderPage` class:
-- Logo selectors
-- Search field selectors
-- Language switcher selectors
-- Header container selectors
-
-## Best Practices
-
-1. **Page Object Model**: Use the `HeaderPage` class for all header interactions
-2. **Wait Strategies**: Tests include proper waits for elements to be visible
-3. **Responsive Testing**: Tests cover multiple screen sizes
-4. **Error Handling**: Tests include proper error handling and retries
-5. **Accessibility**: Tests verify keyboard navigation and focus management
+Not automated (visual comparison with Figma): 1.6 / 1.15 / 1.19 are covered by geometry and computed-style checks only.
