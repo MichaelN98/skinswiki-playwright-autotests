@@ -11,6 +11,10 @@ on:
       - '.github/workflows/header-tests.yml'
   workflow_dispatch:
     inputs:
+      args:
+        description: 'Extra Playwright args'
+        required: false
+        default: ''
       env:
         description: 'Environment'
         type: choice
@@ -30,8 +34,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: npm ci
+      - name: Check stage availability
+        run: curl -sS -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" https://skinswiki-frontend.stage.jamson-sc.dev/en/rifles
       - name: Run header suite
-        run: npx playwright test tests/header --workers=4 --reporter=list,html,json
+        run: npx playwright test tests/header --workers=4 --reporter=list,html,json ${{ inputs.args }}
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
       - name: Summary
