@@ -1,0 +1,46 @@
+{
+  "name": "skinswiki-automation",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test:stage": "cross-env TEST_ENV=stage npx playwright test",
+    "test:prod": "cross-env TEST_ENV=prod npx playwright test",
+    "test:stage-ui": "cross-env TEST_ENV=stage npx playwright test --ui",
+    "test:prod-ui": "cross-env TEST_ENV=prod npx playwright test --ui",
+    "test:headed": "cross-env TEST_ENV=stage npx playwright test --headed",
+    "test:debug": "cross-env TEST_ENV=stage npx playwright test --debug",
+    "test:header": "cross-env TEST_ENV=stage npx playwright test header.test.js",
+    "test:header-ui": "cross-env TEST_ENV=stage npx playwright test header.test.js --ui",
+    "test:header-headed": "cross-env TEST_ENV=stage npx playwright test header.test.js --headed",
+    "report": "npx playwright show-report",
+    "prepare": "husky",
+    "lint": "eslint . --ext .js",
+    "lint:fix": "eslint . --ext .js --fix",
+    "format": "prettier --write ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  
+  "devDependencies": {
+    "@eslint/js": "^9.37.0",
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.7.1",
+    "cross-env": "^10.1.0",
+    "eslint": "^9.37.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.4",
+    "globals": "^16.4.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.4",
+    "prettier": "^3.6.2"
+  },
+
+  "lint-staged": {
+  "*.js": [
+    "eslint --fix", 
+    "prettier --write"]
+}
+}
