@@ -8,8 +8,8 @@ console.log(`🌍 Running tests on environment: ${ENV}`);
 console.log(`🌍 Base URL: ${envConfig.baseURL}`);
 
 export default defineConfig({
-  testDir: './tests',
-  testMatch: '**/header.test.js',
+  testDir: '../tests',
+  testMatch: 'header/**/*.test.js',
   fullyParallel: true,
   retries: 1,
   workers: 1, // Run header tests sequentially for better reliability

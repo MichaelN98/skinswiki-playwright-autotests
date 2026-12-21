@@ -1,0 +1,43 @@
+name: Header tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/header/**'
+      - 'pages/header.page.js'
+      - 'data/header.data.js'
+      - 'fixtures/**'
+      - '.github/workflows/header-tests.yml'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: 'Environment'
+        type: choice
+        options: [stage, prod]
+        default: stage
+
+jobs:
+  header:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    env:
+      TEST_ENV: ${{ inputs.env || 'stage' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run header suite
+        run: npx playwright test tests/header --workers=4 --reporter=list,html
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: header-report
+          path: playwright-report/
+          retention-days: 14
