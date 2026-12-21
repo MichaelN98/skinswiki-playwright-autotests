@@ -32,8 +32,10 @@ test.describe('Breadcrumbs', () => {
 
   for (const pg of BREADCRUMB_PAGES.withBreadcrumbs) {
     test.describe(`${pg.type}: ${pg.path}`, () => {
-      test.beforeEach(async ({ page }) => {
+      test.beforeEach(async ({ page, header }) => {
         await page.goto(pg.path);
+        // item pages hydrate breadcrumbs after data loads — give them more time than the default 5s
+        await expect(header.breadcrumbs).toBeVisible({ timeout: 20_000 });
       });
 
       test('1.37/1.38 Structure matches the page hierarchy', async ({ header }) => {

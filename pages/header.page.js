@@ -50,8 +50,9 @@ export class HeaderPage extends BasePage {
     return this.categoryItem(qa).locator(':scope > span, :scope > a').first();
   }
 
+  /** Dropdown panel: `<ul>` for simple groups, `<div>` with several columns for Mid-Tier. */
   categoryDropdown(qa) {
-    return this.categoryItem(qa).locator(':scope > ul');
+    return this.categoryItem(qa).locator(':scope > ul, :scope > div');
   }
 
   dropdownLinks(qa) {
@@ -119,6 +120,22 @@ export class HeaderPage extends BasePage {
 
   get suggestions() {
     return this.page.locator('header [data-qa="suggestion"]');
+  }
+
+  /**
+   * Suggestions that the user can actually see. The panel collapses with `overflow: hidden`, so
+   * Playwright's visibility check is not enough — hit-test the centre of every suggestion instead.
+   */
+  async reallyVisibleSuggestions() {
+    return this.suggestions.evaluateAll(
+      (els) =>
+        els.filter((el) => {
+          const r = el.getBoundingClientRect();
+          if (!r.width || !r.height) return false;
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return !!hit && (el === hit || el.contains(hit) || hit.contains(el));
+        }).length
+    );
   }
 
   get allResultsButton() {
@@ -226,10 +243,18 @@ export class HeaderPage extends BasePage {
     return this.root.boundingBox();
   }
 
+  /** Scrolls like a user (mouse wheel), so scroll-direction listeners of the header fire. */
   async scrollTo(y) {
-    await this.page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+    const current = await this.page.evaluate(() => window.scrollY);
+    const delta = y - current;
+    const steps = Math.max(1, Math.ceil(Math.abs(delta) / 300));
+    await this.page.mouse.move(700, 450);
+    for (let i = 0; i < steps; i++) {
+      await this.page.mouse.wheel(0, delta / steps);
+      await this.page.waitForTimeout(60);
+    }
     // header show/hide is animated (transition-transform duration-300)
-    await this.page.waitForTimeout(500);
+    await this.page.waitForTimeout(600);
   }
 
   async hasHorizontalOverflow() {

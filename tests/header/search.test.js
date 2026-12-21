@@ -59,7 +59,7 @@ test.describe('Header › Search', () => {
   test('1.21 No suggestions are shown for a single character', async ({ page, header }) => {
     await header.typeInSearch('m');
     await page.waitForTimeout(1500);
-    await expect(header.suggestions.filter({ visible: true })).toHaveCount(0);
+    expect(await header.reallyVisibleSuggestions()).toBe(0);
   });
 
   test(`1.21 Real-time suggestions appear after ${SEARCH.minCharsForSuggestions} characters`, async ({
@@ -167,6 +167,7 @@ test.describe('Header › Search', () => {
 
   for (const wildcard of ['%', '_%_']) {
     test(`1.24 Wildcard "${wildcard}" is treated as text, not as "match everything"`, async ({
+      page,
       header,
     }) => {
       test.info().annotations.push({
@@ -175,15 +176,27 @@ test.describe('Header › Search', () => {
           'Search for "%" returns 50 unrelated items: SQL LIKE wildcards are not escaped.',
       });
       test.fail();
-      await header.search(wildcard);
+      await page.goto(`/en/search?search=${encodeURIComponent(wildcard)}`);
+      await expect(header.breadcrumbCurrent).toBeVisible();
       await expect(header.resultCards).toHaveCount(0);
     });
   }
 
-  test('1.24 Special characters do not break the search', async ({ page, header, pageErrors }) => {
-    await header.search(`<img src=x onerror="window.__xss=true">'"&`);
-    await expect(page).toHaveURL(/\/en\/search\?search=/);
+  test('1.24 Special characters and HTML are rendered as text', async ({
+    page,
+    header,
+    pageErrors,
+  }) => {
+    await header.openSearch();
+    await header.searchInput.fill(`<img src=x onerror="window.__xss=true">'"&`);
+    await header.searchInput.press('Enter');
+    await page.waitForURL(/\/search\?search=/);
+    await expect(header.breadcrumbCurrent).toBeVisible();
+    await expect(
+      page.locator('[data-qa="listing-empty-state"], [data-qa="card"]').first()
+    ).toBeVisible();
     expect(await page.evaluate(() => window.__xss === true)).toBe(false);
+    expect(await page.locator('main img[src="x"]').count()).toBe(0);
     expect(pageErrors).toEqual([]);
   });
 
@@ -211,14 +224,14 @@ test.describe('Header › Search', () => {
     await header.typeInSearch(SEARCH.suggestionTerm);
     await expect(header.suggestions.first()).toBeVisible();
     await page.locator('[data-qa="breadcrumb-current"]').click();
-    await expect(header.suggestions.filter({ visible: true })).toHaveCount(0);
+    await expect.poll(() => header.reallyVisibleSuggestions()).toBe(0);
   });
 
   test('1.26 Suggestions disappear when the input is cleared', async ({ header }) => {
     await header.typeInSearch(SEARCH.suggestionTerm);
     await expect(header.suggestions.first()).toBeVisible();
     await header.searchInput.fill('');
-    await expect(header.suggestions.filter({ visible: true })).toHaveCount(0);
+    await expect.poll(() => header.reallyVisibleSuggestions()).toBe(0);
   });
 });
 

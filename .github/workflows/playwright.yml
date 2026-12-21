@@ -1,24 +1,36 @@
-name: Playwright Tests
+name: Playwright Tests (all suites)
+
+# Manual run of every suite. Stage is reachable only from the company network
+# (GitHub runners get HTTP 403), so CI defaults to production.
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: 'Environment'
+        type: choice
+        options: [prod, stage]
+        default: prod
+
 jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.0-noble
+    env:
+      TEST_ENV: ${{ inputs.env }}
+      HOME: /root
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
       - name: Install dependencies
         run: npm ci
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
       - name: Run Playwright tests
-        run: npx playwright test
+        run: npx playwright test --workers=4 --reporter=list,html,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: node scripts/summary.mjs results.json
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
