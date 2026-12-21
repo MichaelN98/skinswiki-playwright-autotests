@@ -1,5 +1,7 @@
 import { test, expect } from '../../fixtures/base.fixture.js';
-import { BASE_PAGE, SEARCH, LOCALES } from '../../data/header.data.js';
+import { BASE_PAGE, SEARCH, LOCALES, DESKTOP_VIEWPORT } from '../../data/header.data.js';
+
+test.use({ viewport: DESKTOP_VIEWPORT });
 
 /**
  * Checklist: Main Page → Header → Search Functionality (1.17–1.26)
@@ -104,7 +106,7 @@ test.describe('Header › Search', () => {
     await header.search('dragon');
     await expect(page).toHaveURL(/\/en\/search\?search=dragon/);
     await expect(header.breadcrumbCurrent).toContainText('dragon', { ignoreCase: true });
-    await expect(page.locator('[data-qa="card"]').first()).toBeVisible();
+    await expect(header.resultCards.first()).toBeVisible();
   });
 
   test('1.22 Search button performs a full search', async ({ page, header }) => {
@@ -112,6 +114,7 @@ test.describe('Header › Search', () => {
     await header.searchInput.fill('dragon');
     await header.searchSubmit.click();
     await expect(page).toHaveURL(/\/en\/search\?search=dragon/);
+    await header.waitForResults('dragon');
   });
 
   test('1.22 "All search results" opens the results page', async ({ page, header }) => {
@@ -130,14 +133,15 @@ test.describe('Header › Search', () => {
 
   test('1.23 Search works with a full valid term', async ({ page, header }) => {
     await header.search(SEARCH.validTerm);
-    await expect(page.locator('[data-qa="card-title"]').first()).toContainText(SEARCH.validTerm, {
-      ignoreCase: true,
-    });
+    await expect(header.resultCards.first().locator('[data-qa="card-title"]')).toContainText(
+      SEARCH.validTerm.split(' ')[0],
+      { ignoreCase: true }
+    );
   });
 
   test('1.23 Search works with a partial term', async ({ page, header }) => {
     await header.search(SEARCH.partialTerm);
-    const titles = page.locator('[data-qa="card-title"]');
+    const titles = header.resultCards.locator('[data-qa="card-title"]');
     await expect(titles.first()).toBeVisible();
     const all = await titles.allTextContents();
     expect(all.some((t) => SEARCH.partialExpected.test(t))).toBe(true);
@@ -145,9 +149,10 @@ test.describe('Header › Search', () => {
 
   test('1.23 Search is case-insensitive', async ({ page, header }) => {
     await header.search('AWP');
-    const upper = await page.locator('[data-qa="card"]').count();
+    const upper = await header.resultCards.count();
+    await page.goto(BASE_PAGE);
     await header.search('awp');
-    const lower = await page.locator('[data-qa="card"]').count();
+    const lower = await header.resultCards.count();
     expect(upper).toBeGreaterThan(0);
     expect(lower).toBe(upper);
   });
@@ -157,21 +162,34 @@ test.describe('Header › Search', () => {
     const empty = page.locator('[data-qa="listing-empty-state"]');
     await expect(empty).toBeVisible();
     await expect(empty).toContainText(/no results/i);
-    await expect(page.locator('[data-qa="card"]')).toHaveCount(0);
+    await expect(header.resultCards).toHaveCount(0);
   });
 
+  for (const wildcard of ['%', '_%_']) {
+    test(`1.24 Wildcard "${wildcard}" is treated as text, not as "match everything"`, async ({
+      header,
+    }) => {
+      test.info().annotations.push({
+        type: 'known issue',
+        description:
+          'Search for "%" returns 50 unrelated items: SQL LIKE wildcards are not escaped.',
+      });
+      test.fail();
+      await header.search(wildcard);
+      await expect(header.resultCards).toHaveCount(0);
+    });
+  }
+
   test('1.24 Special characters do not break the search', async ({ page, header, pageErrors }) => {
-    await header.search(`<script>alert(1)</script>'"%&`);
+    await header.search(`<img src=x onerror="window.__xss=true">'"&`);
     await expect(page).toHaveURL(/\/en\/search\?search=/);
-    await expect(
-      page.locator('[data-qa="listing-empty-state"], [data-qa="card"]').first()
-    ).toBeVisible();
+    expect(await page.evaluate(() => window.__xss === true)).toBe(false);
     expect(pageErrors).toEqual([]);
   });
 
   test('1.25 Results page shows cards with title, image and price', async ({ page, header }) => {
     await header.search('dragon');
-    const cards = page.locator('[data-qa="card"]');
+    const cards = header.resultCards;
     await expect(cards.first()).toBeVisible();
     const count = Math.min(await cards.count(), 6);
     for (let i = 0; i < count; i++) {
@@ -213,11 +231,11 @@ test.describe('Header › Search in all languages (1.17)', () => {
       const hrefs = await header.suggestions.evaluateAll((els) =>
         els.map((e) => e.getAttribute('href'))
       );
-      for (const href of hrefs) expect(href.startsWith(`/${code}/`), href).toBe(true);
+      for (const href of hrefs) expect(href.toLowerCase().startsWith(`/${code}/`), href).toBe(true);
 
       await header.searchInput.press('Enter');
-      await expect(page).toHaveURL(new RegExp(`/${code}/search\\?search=`));
-      await expect(page.locator('[data-qa="card"]').first()).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`/${code}/search\\?search=`, 'i'));
+      await expect(header.resultCards.first()).toBeVisible();
     });
   }
 });

@@ -18,8 +18,8 @@ on:
       env:
         description: 'Environment'
         type: choice
-        options: [stage, prod]
-        default: stage
+        options: [prod, stage]
+        default: prod
 
 jobs:
   header:
@@ -28,14 +28,17 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.56.0-noble
     env:
-      TEST_ENV: ${{ inputs.env || 'stage' }}
+      TEST_ENV: ${{ inputs.env || 'prod' }}
       HOME: /root
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: npm ci
-      - name: Check stage availability
-        run: curl -sS -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" https://skinswiki-frontend.stage.jamson-sc.dev/en/rifles
+      # stage is reachable only from the company network (403 from GitHub runners), so CI runs on prod by default
+      - name: Check site availability
+        run: |
+          URL=$([ "$TEST_ENV" = "stage" ] && echo https://skinswiki-frontend.stage.jamson-sc.dev/en || echo https://wiki.skin.club/en)
+          curl -sS -o /dev/null -w "$URL -> HTTP %{http_code} in %{time_total}s\n" "$URL"
       - name: Run header suite
         run: npx playwright test tests/header --workers=4 --reporter=list,html,json ${{ inputs.args }}
         env:

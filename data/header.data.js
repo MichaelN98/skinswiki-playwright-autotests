@@ -205,15 +205,26 @@ export const LOCALES = [
   { code: 'fi', name: 'Suomi' },
 ];
 
-/** 1.8 — viewports. Desktop layout starts at Tailwind `lg` (1024px). */
+/**
+ * Breakpoints of the frontend (custom Tailwind config):
+ *  - `lg`  = 1310px — desktop navigation is shown, below it the burger menu;
+ *  - `xxl` = 1920px — search field is always expanded, below it it is collapsed behind a toggle.
+ */
+export const BREAKPOINTS = { desktopNav: 1310, inlineSearch: 1920 };
+
+/** Default desktop viewport for the header suite. */
+export const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
+
+/** 1.8 — viewports. */
 export const VIEWPORTS = {
-  desktop2k: { width: 2560, height: 1440, layout: 'desktop' },
-  desktopFullHd: { width: 1920, height: 1080, layout: 'desktop' },
-  desktopHd: { width: 1440, height: 900, layout: 'desktop' },
-  laptop: { width: 1280, height: 800, layout: 'desktop' },
-  tablet: { width: 768, height: 1024, layout: 'mobile' },
-  mobile: { width: 390, height: 844, layout: 'mobile' },
-  mobileSmall: { width: 360, height: 740, layout: 'mobile' },
+  desktop2k: { width: 2560, height: 1440, layout: 'desktop', search: 'inline' },
+  desktopFullHd: { width: 1920, height: 1080, layout: 'desktop', search: 'inline' },
+  desktopHd: { width: 1440, height: 900, layout: 'desktop', search: 'toggle' },
+  desktopMin: { width: 1310, height: 800, layout: 'desktop', search: 'toggle' },
+  laptop: { width: 1280, height: 800, layout: 'mobile', search: 'toggle' },
+  tablet: { width: 768, height: 1024, layout: 'mobile', search: 'toggle' },
+  mobile: { width: 390, height: 844, layout: 'mobile', search: 'toggle' },
+  mobileSmall: { width: 360, height: 740, layout: 'mobile', search: 'toggle' },
 };
 
 /** 1.21–1.25 — search data. */

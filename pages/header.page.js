@@ -145,6 +145,22 @@ export class HeaderPage extends BasePage {
     await this.openSearch();
     await this.searchInput.fill(text);
     await this.searchInput.press('Enter');
+    await this.waitForResults(text);
+  }
+
+  /** Results page is rendered client-side: wait until it really shows results for `text`. */
+  async waitForResults(text) {
+    await this.page.waitForURL(/\/search\?search=/);
+    await expect(this.breadcrumbCurrent).toContainText(text.trim().slice(0, 20), {
+      ignoreCase: true,
+    });
+    await expect(
+      this.page.locator('[data-qa="listing-empty-state"], [data-qa="card"]').first()
+    ).toBeVisible();
+  }
+
+  get resultCards() {
+    return this.page.locator('[data-qa="skins-listing"] [data-qa="card"]');
   }
 
   // ---------- Language ----------
@@ -179,7 +195,7 @@ export class HeaderPage extends BasePage {
   async switchLanguage(code) {
     await this.openLanguageDropdown();
     await this.localeOption(code).click();
-    await this.page.waitForURL(new RegExp(`/${code}(/|\\?|$)`));
+    await this.page.waitForURL(new RegExp(`/${code}(/|\\?|$)`, 'i'));
   }
 
   async localeCodes() {

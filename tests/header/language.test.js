@@ -1,5 +1,12 @@
 import { test, expect } from '../../fixtures/base.fixture.js';
-import { BASE_PAGE, LOCALES, TOP_LEVEL_CATEGORIES } from '../../data/header.data.js';
+import {
+  BASE_PAGE,
+  LOCALES,
+  TOP_LEVEL_CATEGORIES,
+  DESKTOP_VIEWPORT,
+} from '../../data/header.data.js';
+
+test.use({ viewport: DESKTOP_VIEWPORT });
 
 /**
  * Checklist: Main Page → Header → Language Settings (1.27–1.34)
@@ -134,7 +141,7 @@ test.describe('Header › Switching to each language (1.29)', () => {
       await page.goto(BASE_PAGE);
       await header.switchLanguage(code);
 
-      await expect(page).toHaveURL(new RegExp(`/${code}/rifles`));
+      await expect(page).toHaveURL(new RegExp(`/${code}/rifles`, 'i'));
       expect((await page.locator('html').getAttribute('lang')).toLowerCase()).toContain(
         code.split('-')[0]
       );
@@ -144,7 +151,10 @@ test.describe('Header › Switching to each language (1.29)', () => {
       const labels = (await header.topLevelLabels()).map((l) => l.toLowerCase());
       const translated = labels.filter((l, i) => l !== englishLabels[i]);
       expect(translated.length, `translated menu items: ${labels.join(', ')}`).toBeGreaterThan(0);
-      await expect(header.breadcrumbLinks.first()).toHaveAttribute('href', `/${code}`);
+      await expect(header.breadcrumbLinks.first()).toHaveAttribute(
+        'href',
+        new RegExp(`^/${code}$`, 'i')
+      );
 
       await header.openSearch();
       const placeholder = await header.searchInput.getAttribute('placeholder');

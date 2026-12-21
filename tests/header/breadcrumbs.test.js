@@ -1,5 +1,7 @@
 import { test, expect } from '../../fixtures/base.fixture.js';
-import { BREADCRUMB_PAGES, DROPDOWNS } from '../../data/header.data.js';
+import { BREADCRUMB_PAGES, DROPDOWNS, DESKTOP_VIEWPORT } from '../../data/header.data.js';
+
+test.use({ viewport: DESKTOP_VIEWPORT });
 
 /**
  * Checklist: Main Page → Header → Breadcrumbs (only outside Main Page) (1.35–1.41)

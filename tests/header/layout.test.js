@@ -1,5 +1,7 @@
 import { test, expect } from '../../fixtures/base.fixture.js';
-import { BASE_PAGE, VIEWPORTS } from '../../data/header.data.js';
+import { BASE_PAGE, VIEWPORTS, DESKTOP_VIEWPORT } from '../../data/header.data.js';
+
+test.use({ viewport: DESKTOP_VIEWPORT });
 
 /**
  * Checklist: Main Page → Header → General Layout (1.1–1.8)
@@ -108,7 +110,7 @@ test.describe('Header › General layout', () => {
 
     const logo = await header.logo.boundingBox();
     const nav = await header.desktopNav.boundingBox();
-    const search = await header.searchToggle.boundingBox();
+    const search = await header.searchToggle.first().boundingBox();
     const lang = await header.languageSelector.boundingBox();
 
     expect(logo.x + logo.width).toBeLessThanOrEqual(nav.x);
@@ -165,7 +167,13 @@ test.describe('Header › Responsive (1.8)', () => {
         await page.goto(BASE_PAGE);
         await expect(header.root).toBeVisible();
         await expect(header.logo).toBeVisible();
-        await expect(header.searchToggle).toBeVisible();
+
+        if (vp.search === 'inline') {
+          await expect(header.searchInput).toBeVisible();
+          await expect(header.searchToggle).toHaveCount(0);
+        } else {
+          await expect(header.searchToggle).toBeVisible();
+        }
 
         if (vp.layout === 'desktop') {
           await expect(header.desktopNav).toBeVisible();

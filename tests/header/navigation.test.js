@@ -1,5 +1,13 @@
 import { test, expect } from '../../fixtures/base.fixture.js';
-import { BASE_PAGE, TOP_LEVEL_CATEGORIES, DROPDOWNS } from '../../data/header.data.js';
+import {
+  BASE_PAGE,
+  TOP_LEVEL_CATEGORIES,
+  DROPDOWNS,
+  DESKTOP_VIEWPORT,
+  BREAKPOINTS,
+} from '../../data/header.data.js';
+
+test.use({ viewport: DESKTOP_VIEWPORT });
 
 /**
  * Checklist: Main Page → Header → Header Menu Navigation (1.9–1.16) + mobile menu (1.17 in v2 of the checklist)
@@ -202,6 +210,18 @@ test.describe('Header › Menu navigation', () => {
       opened = await header.categoryDropdown('pistols').isVisible();
     }
     expect(opened).toBe(true);
+  });
+});
+
+test.describe('Header › Desktop navigation breakpoint', () => {
+  test(`Desktop navigation appears from ${BREAKPOINTS.desktopNav}px`, async ({ page, header }) => {
+    await page.setViewportSize({ width: BREAKPOINTS.desktopNav - 1, height: 800 });
+    await page.goto(BASE_PAGE);
+    await expect(header.desktopNav).toBeHidden();
+    await expect(header.mobileMenuToggle).toBeVisible();
+    await page.setViewportSize({ width: BREAKPOINTS.desktopNav, height: 800 });
+    await expect(header.desktopNav).toBeVisible();
+    await expect(header.mobileMenuToggle).toHaveCount(0);
   });
 });
 
